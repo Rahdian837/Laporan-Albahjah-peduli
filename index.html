@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Keuangan Albahjah Peduli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+        @-webkit-keyframes spinner {
+            0% { -webkit-transform: rotate(0deg); }
+            100% { -webkit-transform: rotate(360deg); }
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Custom scrollbar for better mobile experience */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 3px;}
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        .admin-nav-item {
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background-color 0.3s;
+        }
+        .admin-nav-item.active {
+            background-color: #14B8A6; /* a darker teal */
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+     <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+</head>
+<body class="bg-gray-100">
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="page-login" class="min-h-screen flex items-center justify-center bg-teal-600 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-sm">
+            <h1 class="text-2xl font-bold text-center text-gray-800 mb-2">LAPORAN KEUANGAN</h1>
+            <p class="text-center text-gray-500 mb-6">ALBAHJAH PEDULI</p>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="login-email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <div class="mb-6">
+                    <label for="login-password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="login-password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <button type="submit" class="w-full bg-teal-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-teal-700 transition duration-300">Login</button>
+            </form>
+            <p class="text-sm text-center text-gray-600 mt-6">
+                Belum punya akun? <a href="#" id="show-register" class="font-medium text-teal-600 hover:text-teal-500">Daftar di sini</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Register Page -->
+    <div id="page-register" class="min-h-screen flex items-center justify-center bg-teal-600 p-4 hidden">
+        <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-sm">
+            <h1 class="text-2xl font-bold text-center text-gray-800 mb-6">Buat Akun Baru</h1>
+            <form id="register-form">
+                <div class="mb-4">
+                    <label for="register-name" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                    <input type="text" id="register-name" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <div class="mb-4">
+                    <label for="register-email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="register-email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <div class="mb-6">
+                    <label for="register-password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="register-password" minlength="6" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <button type="submit" class="w-full bg-teal-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-teal-700 transition duration-300">Daftar</button>
+            </form>
+            <p class="text-sm text-center text-gray-600 mt-6">
+                Sudah punya akun? <a href="#" id="show-login" class="font-medium text-teal-600 hover:text-teal-500">Login di sini</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="page-dashboard" class="hidden">
+        <div class="bg-white min-h-screen">
+            <header class="bg-teal-600 text-white p-4 flex justify-between items-center shadow-md">
+                <div>
+                    <h1 class="text-xl font-bold">Dashboard</h1>
+                    <p id="user-greeting" class="text-sm text-teal-200"></p>
+                </div>
+                <button id="logout-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Logout</button>
+            </header>
+
+            <main class="p-4">
+                <!-- User Input Section -->
+                <div id="user-input-section" class="mb-6 space-y-4 hidden">
+                    <div class="p-4 bg-teal-50 rounded-lg shadow">
+                        <h3 class="text-lg font-bold text-gray-800 mb-2">Input Penerimaan</h3>
+                        <p class="text-gray-600 mb-4">Catat dana masuk (Infaq, Zakat, dll).</p>
+                        <button id="show-penerimaan-modal-btn" class="w-full bg-teal-600 text-white font-bold py-3 rounded-lg hover:bg-teal-700 transition duration-300">
+                            + Tambah Penerimaan
+                        </button>
+                    </div>
+                    <div class="p-4 bg-blue-50 rounded-lg shadow">
+                        <h3 class="text-lg font-bold text-gray-800 mb-2">Input Penyaluran</h3>
+                        <p class="text-gray-600 mb-4">Catat dana yang disalurkan.</p>
+                        <button id="show-penyaluran-modal-btn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition duration-300">
+                            + Tambah Penyaluran
+                        </button>
+                    </div>
+                    <div class="p-4 bg-indigo-50 rounded-lg shadow">
+                        <h3 class="text-lg font-bold text-gray-800 mb-2">Input Data Rekap</h3>
+                        <p class="text-gray-600 mb-4">Catat jumlah donatur dan penerima.</p>
+                        <button id="show-rekap-modal-btn" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition duration-300">
+                            + Tambah Data Rekap
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Section -->
+                <div id="admin-section" class="hidden">
+                    <!-- Admin Navigation -->
+                    <div class="mb-4 bg-teal-50 p-2 rounded-lg flex flex-wrap gap-2 text-sm text-gray-700">
+                        <div id="nav-pengumpulan" class="admin-nav-item active">Pengumpulan</div>
+                        <div id="nav-penyaluran" class="admin-nav-item">Penyaluran</div>
+                        <div id="nav-donatur" class="admin-nav-item">Jumlah Donatur</div>
+                        <div id="nav-penerima" class="admin-nav-item">Jumlah Penerima</div>
+                    </div>
+
+                    <!-- Admin Filters (Always Visible) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                             <label for="user-filter" class="block text-sm font-medium text-gray-700 mb-1">Filter by User:</label>
+                            <select id="user-filter" class="w-full p-2 rounded-lg border border-gray-300">
+                                <option value="all">Semua User</option>
+                            </select>
+                        </div>
+                        <div>
+                             <label for="month-filter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Bulan:</label>
+                            <select id="month-filter" class="w-full p-2 rounded-lg border border-gray-300">
+                                <option value="all">Semua Bulan</option>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                        <div>
+                             <label for="year-filter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Tahun:</label>
+                            <select id="year-filter" class="w-full p-2 rounded-lg border border-gray-300">
+                                <!-- Year options will be populated by JavaScript -->
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Admin Views Container -->
+                    <div>
+                        <!-- Pengumpulan View -->
+                        <div id="view-pengumpulan">
+                            <div class="mb-4">
+                                <label for="category-filter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Kategori Pengumpulan:</label>
+                                <select id="category-filter" class="w-full p-2 rounded-lg border border-gray-300">
+                                    <option value="all">Semua Kategori</option>
+                                    <option value="Infaq/Sedekah">Infaq/Sedekah</option>
+                                    <option value="Infaq/ sedekah Natura & Jasa">Infaq/ sedekah Natura & Jasa</option>
+                                    <option value="Zakat Maal">Zakat Maal</option>
+                                    <option value="Zakat Fitrah">Zakat Fitrah</option>
+                                    <option value="Dana Sosial">Dana Sosial</option>
+                                    <option value="Wakaf">Wakaf</option>
+                                    <option value="Qurban">Qurban</option>
+                                    <option value="Fidyah">Fidyah</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="text-lg font-bold text-gray-800 mb-4">Ringkasan Visual Pengumpulan</h3>
+                                <div class="bg-white p-4 rounded-lg shadow">
+                                    <div class="mx-auto w-full max-w-sm">
+                                         <canvas id="category-chart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h3 class="text-lg font-bold text-gray-800 mb-2">Tabel Data Pengumpulan</h3>
+                            <div class="overflow-x-auto bg-white rounded-lg shadow">
+                                <table class="w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bulan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tahun</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reports-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                                    <tfoot id="reports-table-footer">
+                                        <tr class="bg-gray-50 font-bold">
+                                            <td id="total-col-span" colspan="5" class="p-2 border-b font-bold text-right">Total</td>
+                                            <td id="total-amount" colspan="3" class="p-2 border-b text-left">Rp 0</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                 <p id="no-reports" class="text-center text-gray-500 py-8">Belum ada laporan.</p>
+                            </div>
+                        </div>
+
+                        <!-- Penyaluran View -->
+                        <div id="view-penyaluran" class="hidden">
+                             <h3 class="text-lg font-bold text-gray-800 mb-2">Tabel Data Penyaluran</h3>
+                            <div class="overflow-x-auto bg-white rounded-lg shadow">
+                                <table class="w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bulan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tahun</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="penyaluran-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                                    <tfoot id="penyaluran-table-footer">
+                                        <tr class="bg-gray-50 font-bold">
+                                            <td colspan="4" class="p-2 border-b font-bold text-right">Total Penyaluran</td>
+                                            <td id="total-penyaluran-amount" colspan="3" class="p-2 border-b text-left">Rp 0</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                <p id="no-penyaluran" class="text-center text-gray-500 py-8">Belum ada data penyaluran.</p>
+                            </div>
+                        </div>
+
+                        <!-- Donatur View -->
+                        <div id="view-donatur" class="hidden">
+                             <h3 class="text-lg font-bold text-gray-800 mb-2">Tabel Data Jumlah Donatur</h3>
+                            <div class="overflow-x-auto bg-white rounded-lg shadow">
+                                <table class="w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bulan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tahun</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori Donatur</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah Orang</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="donatur-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                                    <tfoot id="donatur-table-footer">
+                                        <tr class="bg-gray-50 font-bold">
+                                            <td colspan="4" class="p-2 border-b font-bold text-right">Total Donatur</td>
+                                            <td id="total-donatur-count" colspan="2" class="p-2 border-b text-left">0 Orang</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                <p id="no-donatur" class="text-center text-gray-500 py-8">Belum ada data donatur.</p>
+                            </div>
+                        </div>
+
+                        <!-- Penerima View -->
+                        <div id="view-penerima" class="hidden">
+                             <h3 class="text-lg font-bold text-gray-800 mb-2">Tabel Data Jumlah Penerima</h3>
+                            <div class="overflow-x-auto bg-white rounded-lg shadow">
+                                <table class="w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bulan</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tahun</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori Penerima</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah Orang</th>
+                                            <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="penerima-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                                     <tfoot id="penerima-table-footer">
+                                        <tr class="bg-gray-50 font-bold">
+                                            <td colspan="4" class="p-2 border-b font-bold text-right">Total Penerima</td>
+                                            <td id="total-penerima-count" colspan="2" class="p-2 border-b text-left">0 Orang</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                <p id="no-penerima" class="text-center text-gray-500 py-8">Belum ada data penerima.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- User View Fallback (Table for Penerimaan) -->
+                <div id="user-view-container">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">Laporan Penerimaan Anda</h3>
+                    <div class="overflow-x-auto bg-white rounded-lg shadow">
+                         <table class="w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bulan</th>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tahun</th>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                    <th class="p-2 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-reports-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                         <p id="user-no-reports" class="text-center text-gray-500 py-8">Anda belum memiliki laporan.</p>
+                    </div>
+                </div>
+
+                <!-- Export Buttons -->
+                <div id="export-buttons-container" class="my-4 flex space-x-2">
+                    <button id="export-pdf" class="flex-1 bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600 transition duration-300">Export PDF</button>
+                    <button id="export-csv" class="flex-1 bg-green-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-600 transition duration-300">Export CSV</button>
+                </div>
+            </main>
+        </div>
+        
+        <!-- Report Modal (Penerimaan) -->
+        <div id="report-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 hidden">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-11/12 max-w-sm">
+                <h3 id="modal-title" class="text-lg font-bold mb-4">Tambah Laporan Penerimaan</h3>
+                <form id="report-form" class="space-y-4">
+                    <input type="hidden" id="report-id">
+                     <!-- Month Selector -->
+                    <div>
+                        <label for="month-selector" class="block text-sm font-medium text-gray-700">Bulan Laporan</label>
+                        <select id="month-selector" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                        </select>
+                    </div>
+                    <!-- Year Selector -->
+                    <div>
+                        <label for="year-selector-input" class="block text-sm font-medium text-gray-700">Tahun Laporan</label>
+                        <select id="year-selector-input" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700">Kategori</label>
+                        <select id="category" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                            <option value="Infaq/Sedekah">Infaq/Sedekah</option>
+                            <option value="Infaq/ sedekah Natura & Jasa">Infaq/ sedekah Natura & Jasa</option>
+                            <option value="Zakat Maal">Zakat Maal</option>
+                            <option value="Zakat Fitrah">Zakat Fitrah</option>
+                            <option value="Dana Sosial">Dana Sosial</option>
+                            <option value="Wakaf">Wakaf</option>
+                            <option value="Qurban">Qurban</option>
+                            <option value="Fidyah">Fidyah</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="amount" class="block text-sm font-medium text-gray-700">Jumlah (Rp)</label>
+                        <input type="number" id="amount" placeholder="Contoh: 50000" required class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700">Keterangan</label>
+                        <textarea id="description" rows="3" placeholder="Deskripsi singkat..." class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-teal-500 focus:border-teal-500"></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-2">
+                        <button type="button" id="cancel-report" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                        <button type="submit" class="bg-teal-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-teal-700">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Penyaluran Modal -->
+        <div id="penyaluran-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 hidden">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-11/12 max-w-sm">
+                <h3 id="penyaluran-modal-title" class="text-lg font-bold mb-4 text-blue-800">Tambah Laporan Penyaluran</h3>
+                <form id="penyaluran-form" class="space-y-4">
+                     <input type="hidden" id="penyaluran-id">
+                     <div>
+                        <label for="penyaluran-month" class="block text-sm font-medium text-gray-700">Bulan Penyaluran</label>
+                        <select id="penyaluran-month" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label for="penyaluran-year" class="block text-sm font-medium text-gray-700">Tahun Penyaluran</label>
+                        <select id="penyaluran-year" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label for="penyaluran-category" class="block text-sm font-medium text-gray-700">Kategori Penyaluran</label>
+                        <select id="penyaluran-category" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option>Zakat Maal</option>
+                            <option>Zakat Fitrah</option>
+                            <option>Infak/Sedekah</option>
+                            <option>Infak/Sedekah dalam Bentuk Natura dan Jasa</option>
+                            <option>Kurban</option>
+                            <option>Fidyah</option>
+                            <option>DSK Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="penyaluran-amount" class="block text-sm font-medium text-gray-700">Jumlah (Rp)</label>
+                        <input type="number" id="penyaluran-amount" placeholder="Contoh: 50000" required class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="penyaluran-description" class="block text-sm font-medium text-gray-700">Keterangan</label>
+                        <textarea id="penyaluran-description" rows="3" placeholder="Deskripsi singkat..." class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-2">
+                        <button type="button" class="cancel-modal-btn bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                        <button type="submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Rekap Modal -->
+         <div id="rekap-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 hidden">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-11/12 max-w-sm">
+                <h3 id="rekap-modal-title" class="text-lg font-bold mb-4 text-indigo-800">Tambah Data Rekap</h3>
+                <form id="rekap-form" class="space-y-4">
+                     <input type="hidden" id="rekap-id">
+                     <div>
+                        <label for="rekap-month" class="block text-sm font-medium text-gray-700">Bulan Rekap</label>
+                        <select id="rekap-month" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label for="rekap-year" class="block text-sm font-medium text-gray-700">Tahun Rekap</label>
+                        <select id="rekap-year" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label for="rekap-type" class="block text-sm font-medium text-gray-700">Tipe Rekap</label>
+                        <select id="rekap-type" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">-- Pilih Tipe --</option>
+                            <option value="Jumlah Donatur">Jumlah Donatur</option>
+                            <option value="Jumlah Penerima">Jumlah Penerima Penyaluran</option>
+                        </select>
+                    </div>
+                    <div id="rekap-category-container" class="hidden">
+                        <label for="rekap-category" class="block text-sm font-medium text-gray-700">Kategori Rekap</label>
+                        <select id="rekap-category" required class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <!-- Options populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rekap-count" class="block text-sm font-medium text-gray-700">Jumlah Orang</label>
+                        <input type="number" id="rekap-count" placeholder="Contoh: 10" required class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-2">
+                        <button type="button" class="cancel-modal-btn bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                        <button type="submit" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-11/12 max-w-sm">
+                <h3 class="text-lg font-bold mb-4">Konfirmasi Hapus</h3>
+                <p class="text-gray-600 mb-6">Apakah Anda yakin ingin menghapus item ini? Tindakan ini tidak dapat dibatalkan.</p>
+                <div class="flex justify-end space-x-2">
+                    <button id="cancel-delete-btn" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button id="confirm-delete-btn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600">Ya, Hapus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- CONFIGURATION ---
+        const SUPABASE_URL = 'https://xaznzcueulikmzconykm.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhhem56Y3VldWxpa216Y29ueWttIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5MjQwMTIsImV4cCI6MjA3MzUwMDAxMn0.z1IEPNQTpBWDCM-TnhUsUInDetAM2V4A9k-yc_ngG7Q';
+        const ADMIN_EMAIL = 'albahjahpeduli@gmail.com'; // Designate an admin email
+
+        // --- SUPABASE CLIENT ---
+        const { createClient } = supabase;
+        const dbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // --- STATE ---
+        let currentUser = null;
+        let isAdmin = false;
+        let allReports = [];
+        let allPenyaluran = [];
+        let allRekap = [];
+        let allUsers = [];
+        let itemIdToDelete = null;
+        let itemTypeToDelete = null;
+        let categoryChartInstance = null;
+        let currentAdminView = 'pengumpulan'; // Initial view for admin
+
+        // --- UI ELEMENTS ---
+        const pages = {
+            login: document.getElementById('page-login'),
+            register: document.getElementById('page-register'),
+            dashboard: document.getElementById('page-dashboard')
+        };
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const deleteModal = document.getElementById('delete-modal');
+        const reportModal = document.getElementById('report-modal');
+        const penyaluranModal = document.getElementById('penyaluran-modal');
+        const rekapModal = document.getElementById('rekap-modal');
+
+        // --- UTILS ---
+        const showPage = (pageName) => {
+            Object.values(pages).forEach(page => page.classList.add('hidden'));
+            if (pages[pageName]) {
+                pages[pageName].classList.remove('hidden');
+            }
+        };
+
+        const showLoading = () => loadingSpinner.classList.remove('hidden');
+        const hideLoading = () => loadingSpinner.classList.add('hidden');
+
+        // --- AUTHENTICATION ---
+        const checkSession = async () => {
+            showLoading();
+            const { data: { session } } = await dbClient.auth.getSession();
+            hideLoading();
+            if (session) {
+                currentUser = session.user;
+                isAdmin = currentUser.email === ADMIN_EMAIL;
+                showPage('dashboard');
+                setupDashboard();
+            } else {
+                showPage('login');
+            }
+        };
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            showLoading();
+            const { error } = await dbClient.auth.signInWithPassword({ email, password });
+            hideLoading();
+            if (error) {
+                console.error('Login error:', error.message);
+            } else {
+                checkSession();
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const fullName = document.getElementById('register-name').value;
+            showLoading();
+            const { error } = await dbClient.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: { full_name: fullName }
+                }
+            });
+            hideLoading();
+            if (error) {
+                console.error('Registration error:', error.message);
+            } else {
+                alert('Registrasi berhasil! Silakan cek email Anda untuk verifikasi dan kemudian login.');
+                showPage('login');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            showLoading();
+            await dbClient.auth.signOut();
+            hideLoading();
+            currentUser = null;
+            isAdmin = false;
+            allReports = [];
+            allPenyaluran = [];
+            allRekap = [];
+            allUsers = [];
+            showPage('login');
+        });
+        
+        document.getElementById('show-register').addEventListener('click', (e) => {
+            e.preventDefault();
+            showPage('register');
+        });
+        document.getElementById('show-login').addEventListener('click', (e) => {
+            e.preventDefault();
+            showPage('login');
+        });
+
+        document.getElementById('show-penerimaan-modal-btn').addEventListener('click', () => openReportModal());
+        document.getElementById('show-penyaluran-modal-btn').addEventListener('click', () => openPenyaluranModal());
+        document.getElementById('show-rekap-modal-btn').addEventListener('click', () => openRekapModal());
+
+        // --- DASHBOARD ---
+        const setupDashboard = () => {
+            const adminSection = document.getElementById('admin-section');
+            const userSection = document.getElementById('user-input-section');
+            const userViewContainer = document.getElementById('user-view-container');
+            const exportContainer = document.getElementById('export-buttons-container');
+            const userGreeting = document.getElementById('user-greeting');
+            
+            userGreeting.textContent = currentUser.user_metadata?.full_name || currentUser.email;
+
+            if (isAdmin) {
+                userSection.style.display = 'none';
+                userViewContainer.style.display = 'none';
+                adminSection.style.display = 'block';
+                exportContainer.style.display = 'flex';
+                fetchAllAdminData();
+            } else {
+                userSection.style.display = 'block';
+                adminSection.style.display = 'none';
+                userViewContainer.style.display = 'block';
+                exportContainer.style.display = 'none'; // Hide export for users
+                fetchReports(); // Fetch only user's reports
+            }
+            
+            populateYearFilter();
+            populateYearInput();
+            populateMonthAndYearSelectors();
+        };
+
+        const populateYearFilter = () => {
+            const yearFilter = document.getElementById('year-filter');
+            yearFilter.innerHTML = '<option value="all">Semua Tahun</option>';
+            for (let year = 2020; year <= 2050; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearFilter.appendChild(option);
+            }
+            yearFilter.value = 'all';
+        };
+
+        const populateYearInput = () => {
+            const yearInput = document.getElementById('year-selector-input');
+            const currentYear = new Date().getFullYear();
+            yearInput.innerHTML = '';
+            for (let year = 2020; year <= 2050; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year === currentYear) option.selected = true;
+                yearInput.appendChild(option);
+            }
+        };
+
+        const populateMonthAndYearSelectors = () => {
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const currentMonth = months[new Date().getMonth()];
+            const currentYear = new Date().getFullYear();
+
+            const monthSelects = [document.getElementById('penyaluran-month'), document.getElementById('rekap-month')];
+            const yearSelects = [document.getElementById('penyaluran-year'), document.getElementById('rekap-year')];
+
+            monthSelects.forEach(select => {
+                select.innerHTML = '';
+                months.forEach(month => {
+                    const option = document.createElement('option');
+                    option.value = month;
+                    option.textContent = month;
+                    if (month === currentMonth) option.selected = true;
+                    select.appendChild(option);
+                });
+            });
+
+            yearSelects.forEach(select => {
+                select.innerHTML = '';
+                for (let year = 2020; year <= 2050; year++) {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = year;
+                    if (year === currentYear) option.selected = true;
+                    select.appendChild(option);
+                }
+            });
+        };
+        
+        const fetchAllAdminData = async () => {
+            showLoading();
+            const [reportsRes, penyaluranRes, rekapRes] = await Promise.all([
+                dbClient.from('reports').select('*'),
+                dbClient.from('penyaluran').select('*'),
+                dbClient.from('rekap_data').select('*')
+            ]);
+            hideLoading();
+
+            allReports = reportsRes.data || [];
+            allPenyaluran = penyaluranRes.data || [];
+            allRekap = rekapRes.data || [];
+
+            fetchAllUsers(); // This will also trigger the first render
+        };
+
+        const fetchReports = async () => {
+            showLoading();
+            const query = isAdmin 
+                ? dbClient.from('reports').select('*').order('created_at', { ascending: false })
+                : dbClient.from('reports').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+
+            const { data, error } = await query;
+            hideLoading();
+            
+            if (error) console.error('Error fetching reports:', error);
+            allReports = data || [];
+
+            if(isAdmin){
+                fetchAllUsers();
+            } else {
+                renderUserReports();
+            }
+        };
+
+        const fetchAllUsers = () => {
+            const allData = [...allReports, ...allPenyaluran, ...allRekap];
+            const userMap = new Map();
+            allData.forEach(item => {
+                if (item.user_id && !userMap.has(item.user_id)) {
+                    userMap.set(item.user_id, item.user_name || 'Nama Tidak Ditemukan');
+                }
+            });
+            allUsers = Array.from(userMap, ([id, name]) => ({ id, name }));
+            
+            const userFilter = document.getElementById('user-filter');
+            userFilter.innerHTML = '<option value="all">Semua User</option>';
+            allUsers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = user.name;
+                userFilter.appendChild(option);
+            });
+            
+            switchAdminView(currentAdminView); // Render the initial view
+        };
+        
+        const renderUserReports = () => {
+            const tableBody = document.getElementById('user-reports-table-body');
+            const noReportsMsg = document.getElementById('user-no-reports');
+            tableBody.innerHTML = '';
+
+            if (allReports.length === 0) {
+                noReportsMsg.style.display = 'block';
+                tableBody.parentElement.style.display = 'none';
+                return;
+            }
+
+            noReportsMsg.style.display = 'none';
+            tableBody.parentElement.style.display = '';
+
+            allReports.forEach(report => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                 row.innerHTML += `
+                    <td class="p-2 border-b text-sm">${new Date(report.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    <td class="p-2 border-b text-sm">${report.bulan || '-'}</td>
+                    <td class="p-2 border-b text-sm">${report.tahun || '-'}</td>
+                    <td class="p-2 border-b text-sm">${report.category}</td>
+                    <td class="p-2 border-b text-sm font-semibold">Rp ${report.amount.toLocaleString('id-ID')}</td>
+                    <td class="p-2 border-b text-sm max-w-xs truncate" title="${report.description || ''}">${report.description || '-'}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        };
+
+        const renderReports = () => {
+            const tableBody = document.getElementById('reports-table-body');
+            const noReportsMsg = document.getElementById('no-reports');
+            const totalAmountEl = document.getElementById('total-amount');
+            const tableFooter = document.getElementById('reports-table-footer');
+            tableBody.innerHTML = '';
+
+            const filteredReports = getFilteredReports();
+
+            if (filteredReports.length === 0) {
+                noReportsMsg.style.display = 'block';
+                if (tableFooter) tableFooter.style.display = 'none';
+                if (isAdmin) renderAdminCharts([]);
+                return;
+            }
+
+            noReportsMsg.style.display = 'none';
+            if (tableFooter) tableFooter.style.display = '';
+
+            let totalAmount = 0;
+
+            filteredReports.forEach(report => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="p-2 border-b text-sm">${report.user_name || report.user_email}</td>
+                    <td class="p-2 border-b text-sm">${new Date(report.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    <td class="p-2 border-b text-sm">${report.bulan || '-'}</td>
+                    <td class="p-2 border-b text-sm">${report.tahun || '-'}</td>
+                    <td class="p-2 border-b text-sm">${report.category}</td>
+                    <td class="p-2 border-b text-sm font-semibold">Rp ${report.amount.toLocaleString('id-ID')}</td>
+                    <td class="p-2 border-b text-sm max-w-xs truncate" title="${report.description || ''}">${report.description || '-'}</td>
+                `;
+
+                const actionCell = document.createElement('td');
+                actionCell.className = 'p-2 border-b text-sm space-x-2';
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'text-blue-600 hover:underline';
+                editBtn.onclick = () => openReportModal(report.id, true);
+                actionCell.appendChild(editBtn);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'text-red-600 hover:underline';
+                deleteBtn.onclick = () => showDeleteConfirmation(report.id, 'pengumpulan');
+                actionCell.appendChild(deleteBtn);
+
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+                totalAmount += report.amount;
+            });
+
+            totalAmountEl.textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`;
+            if (isAdmin) {
+                renderAdminCharts(filteredReports);
+            }
+        };
+
+        const renderAdminCharts = (reports) => {
+            const ctx = document.getElementById('category-chart').getContext('2d');
+            const categoryTotals = reports.reduce((acc, report) => {
+                acc[report.category] = (acc[report.category] || 0) + report.amount;
+                return acc;
+            }, {});
+            const labels = Object.keys(categoryTotals);
+            const data = Object.values(categoryTotals);
+
+            if (categoryChartInstance) categoryChartInstance.destroy();
+
+            categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total per Kategori',
+                        data: data,
+                        backgroundColor: ['rgba(26, 188, 156, 1)', 'rgba(46, 204, 113, 1)', 'rgba(52, 152, 219, 1)', 'rgba(155, 89, 182, 1)', 'rgba(241, 196, 15, 1)', 'rgba(230, 126, 34, 1)', 'rgba(231, 76, 60, 1)', 'rgba(149, 165, 166, 1)'],
+                        hoverOffset: 4
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'top' }, title: { display: true, text: 'Distribusi Dana per Kategori' } } }
+            });
+        };
+        
+        // --- MODALS (Penerimaan, Penyaluran, Rekap) ---
+        const reportForm = document.getElementById('report-form');
+        const modalTitle = document.getElementById('modal-title');
+        const reportIdInput = document.getElementById('report-id');
+
+        const openReportModal = (reportId = null, editMode = false) => {
+            reportForm.reset();
+            reportIdInput.value = '';
+            
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const currentYear = new Date().getFullYear();
+
+            if (reportId && editMode && isAdmin) {
+                const report = allReports.find(r => r.id === reportId);
+                if (report) {
+                    modalTitle.textContent = 'Edit Laporan Penerimaan';
+                    reportIdInput.value = report.id;
+                    document.getElementById('month-selector').value = report.bulan || 'Januari';
+                    document.getElementById('year-selector-input').value = report.tahun || currentYear;
+                    document.getElementById('category').value = report.category;
+                    document.getElementById('amount').value = report.amount;
+                    document.getElementById('description').value = report.description || '';
+                    reportModal.classList.remove('hidden');
+                }
+            } else {
+                 modalTitle.textContent = 'Tambah Laporan Penerimaan';
+                 const currentMonth = new Date().getMonth();
+                 document.getElementById('month-selector').value = months[currentMonth];
+                 document.getElementById('year-selector-input').value = currentYear;
+                 reportModal.classList.remove('hidden');
+            }
+        };
+
+        const openPenyaluranModal = (id = null, editMode = false) => {
+            const form = document.getElementById('penyaluran-form');
+            const modal = document.getElementById('penyaluran-modal');
+            const title = document.getElementById('penyaluran-modal-title');
+            form.reset();
+            document.getElementById('penyaluran-id').value = '';
+
+            if (id && editMode && isAdmin) {
+                const item = allPenyaluran.find(p => p.id === id);
+                if (item) {
+                    title.textContent = 'Edit Laporan Penyaluran';
+                    document.getElementById('penyaluran-id').value = item.id;
+                    document.getElementById('penyaluran-month').value = item.bulan;
+                    document.getElementById('penyaluran-year').value = item.tahun;
+                    document.getElementById('penyaluran-category').value = item.kategori;
+                    document.getElementById('penyaluran-amount').value = item.jumlah;
+                    document.getElementById('penyaluran-description').value = item.keterangan || '';
+                }
+            } else {
+                title.textContent = 'Tambah Laporan Penyaluran';
+            }
+            modal.classList.remove('hidden');
+        };
+
+        const openRekapModal = (id = null, editMode = false) => {
+            const form = document.getElementById('rekap-form');
+            const modal = document.getElementById('rekap-modal');
+            const title = document.getElementById('rekap-modal-title');
+            form.reset();
+            document.getElementById('rekap-id').value = '';
+            document.getElementById('rekap-category-container').classList.add('hidden');
+
+
+            if (id && editMode && isAdmin) {
+                const item = allRekap.find(r => r.id === id);
+                if (item) {
+                    title.textContent = 'Edit Data Rekap';
+                    document.getElementById('rekap-id').value = item.id;
+                    document.getElementById('rekap-month').value = item.bulan;
+                    document.getElementById('rekap-year').value = item.tahun;
+                    document.getElementById('rekap-type').value = item.tipe_rekap;
+                    // Manually trigger change to show categories
+                    document.getElementById('rekap-type').dispatchEvent(new Event('change'));
+                    document.getElementById('rekap-category').value = item.kategori_rekap;
+                    document.getElementById('rekap-count').value = item.jumlah_orang;
+                }
+            } else {
+                title.textContent = 'Tambah Data Rekap';
+            }
+            modal.classList.remove('hidden');
+        };
+        
+        document.querySelectorAll('.cancel-modal-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.target.closest('.fixed').classList.add('hidden');
+            });
+        });
+
+        document.getElementById('cancel-report').addEventListener('click', () => reportModal.classList.add('hidden'));
+        
+        reportForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const reportId = reportIdInput.value;
+            const reportData = {
+                bulan: document.getElementById('month-selector').value,
+                tahun: parseInt(document.getElementById('year-selector-input').value),
+                category: document.getElementById('category').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                description: document.getElementById('description').value,
+            };
+
+            showLoading();
+            let error;
+            if (reportId && isAdmin) {
+                const { error: updateError } = await dbClient.from('reports').update(reportData).eq('id', reportId);
+                error = updateError;
+            } else if (!reportId) {
+                reportData.user_id = currentUser.id;
+                reportData.user_email = currentUser.email;
+                reportData.user_name = currentUser.user_metadata.full_name;
+                const { error: insertError } = await dbClient.from('reports').insert([reportData]);
+                error = insertError;
+            }
+            hideLoading();
+            
+            if (error) {
+                console.error('Error saving report:', error);
+            } else {
+                reportModal.classList.add('hidden');
+                if (isAdmin) fetchAllAdminData(); else fetchReports();
+            }
+        });
+
+        document.getElementById('penyaluran-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const penyaluranId = document.getElementById('penyaluran-id').value;
+            const penyaluranData = {
+                bulan: document.getElementById('penyaluran-month').value,
+                tahun: parseInt(document.getElementById('penyaluran-year').value),
+                kategori: document.getElementById('penyaluran-category').value,
+                jumlah: parseFloat(document.getElementById('penyaluran-amount').value),
+                keterangan: document.getElementById('penyaluran-description').value,
+            };
+            
+            showLoading();
+            let error;
+            if (penyaluranId && isAdmin) {
+                 const { error: updateError } = await dbClient.from('penyaluran').update(penyaluranData).eq('id', penyaluranId);
+                 error = updateError;
+            } else {
+                penyaluranData.user_id = currentUser.id;
+                penyaluranData.user_name = currentUser.user_metadata.full_name;
+                const { error: insertError } = await dbClient.from('penyaluran').insert([penyaluranData]);
+                error = insertError;
+            }
+            hideLoading();
+
+            if (error) {
+                console.error('Error saving penyaluran:', error);
+            } else {
+                penyaluranModal.classList.add('hidden');
+                if (isAdmin) fetchAllAdminData();
+                else alert('Data penyaluran berhasil disimpan!');
+            }
+        });
+
+        document.getElementById('rekap-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rekapId = document.getElementById('rekap-id').value;
+            const rekapData = {
+                bulan: document.getElementById('rekap-month').value,
+                tahun: parseInt(document.getElementById('rekap-year').value),
+                tipe_rekap: document.getElementById('rekap-type').value,
+                kategori_rekap: document.getElementById('rekap-category').value,
+                jumlah_orang: parseInt(document.getElementById('rekap-count').value),
+            };
+
+            showLoading();
+            let error;
+             if (rekapId && isAdmin) {
+                 const { error: updateError } = await dbClient.from('rekap_data').update(rekapData).eq('id', rekapId);
+                 error = updateError;
+            } else {
+                rekapData.user_id = currentUser.id;
+                rekapData.user_name = currentUser.user_metadata.full_name;
+                const { error: insertError } = await dbClient.from('rekap_data').insert([rekapData]);
+                error = insertError;
+            }
+            hideLoading();
+
+            if(error){
+                console.error('Error saving rekap data:', error);
+            } else {
+                rekapModal.classList.add('hidden');
+                if (isAdmin) fetchAllAdminData();
+                else alert('Data rekap berhasil disimpan!');
+            }
+        });
+        
+        document.getElementById('rekap-type').addEventListener('change', (e) => {
+            const container = document.getElementById('rekap-category-container');
+            const select = document.getElementById('rekap-category');
+            const donorCategories = ['Muzaki Maal Perorangan', 'Muzaki Maal Badan', 'Muzaki Fitrah Perorangan', 'Munfik', 'Donatur Kurban', 'Donatur DSKL'];
+            const recipientCategories = ['Penerima Penyaluran ZIS', 'Penerima Penyaluran Fitrah', 'Penerima Penyaluran Kurban', 'Penerima Penyaluran DSKL'];
+            
+            select.innerHTML = '';
+            let options = [];
+
+            if (e.target.value === 'Jumlah Donatur') {
+                options = donorCategories;
+            } else if (e.target.value === 'Jumlah Penerima') {
+                options = recipientCategories;
+            }
+
+            if (options.length > 0) {
+                options.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat;
+                    option.textContent = cat;
+                    select.appendChild(option);
+                });
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        });
+
+
+        // --- DELETE FUNCTIONALITY (Admin Only) ---
+        const showDeleteConfirmation = (id, type) => {
+            if (!isAdmin) return;
+            itemIdToDelete = id;
+            itemTypeToDelete = type;
+            deleteModal.classList.remove('hidden');
+        };
+
+        const hideDeleteConfirmation = () => {
+            itemIdToDelete = null;
+            itemTypeToDelete = null;
+            deleteModal.classList.add('hidden');
+        };
+
+        document.getElementById('cancel-delete-btn').addEventListener('click', hideDeleteConfirmation);
+        
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!itemIdToDelete || !itemTypeToDelete || !isAdmin) return;
+            
+            let tableName;
+            switch(itemTypeToDelete) {
+                case 'pengumpulan': tableName = 'reports'; break;
+                case 'penyaluran': tableName = 'penyaluran'; break;
+                case 'rekap': tableName = 'rekap_data'; break;
+                default: return;
+            }
+
+            showLoading();
+            const { error } = await dbClient.from(tableName).delete().eq('id', itemIdToDelete);
+            hideLoading();
+            hideDeleteConfirmation();
+
+            if (error) {
+                console.error('Error deleting item:', error);
+            } else {
+                fetchAllAdminData();
+            }
+        });
+
+
+        // --- FILTERING & VIEW SWITCHING ---
+        const navItems = {
+            pengumpulan: document.getElementById('nav-pengumpulan'),
+            penyaluran: document.getElementById('nav-penyaluran'),
+            donatur: document.getElementById('nav-donatur'),
+            penerima: document.getElementById('nav-penerima'),
+        };
+
+        const views = {
+            pengumpulan: document.getElementById('view-pengumpulan'),
+            penyaluran: document.getElementById('view-penyaluran'),
+            donatur: document.getElementById('view-donatur'),
+            penerima: document.getElementById('view-penerima'),
+        };
+
+        const switchAdminView = (viewName) => {
+            currentAdminView = viewName;
+            Object.values(navItems).forEach(item => item.classList.remove('active'));
+            Object.values(views).forEach(view => view.classList.add('hidden'));
+
+            if (navItems[viewName]) navItems[viewName].classList.add('active');
+            if (views[viewName]) views[viewName].classList.remove('hidden');
+
+            renderActiveView();
+        };
+
+        const renderActiveView = () => {
+             switch (currentAdminView) {
+                case 'pengumpulan':
+                    renderReports();
+                    break;
+                case 'penyaluran':
+                    renderPenyaluran();
+                    break;
+                case 'donatur':
+                    renderRekap('Jumlah Donatur');
+                    break;
+                case 'penerima':
+                    renderRekap('Jumlah Penerima');
+                    break;
+            }
+        };
+        
+        Object.keys(navItems).forEach(key => {
+            navItems[key].addEventListener('click', () => switchAdminView(key));
+        });
+        
+        ['category-filter', 'user-filter', 'month-filter', 'year-filter'].forEach(id => {
+            document.getElementById(id).addEventListener('change', renderActiveView);
+        });
+        
+        const applyAdminFilters = (data) => {
+            const userFilter = document.getElementById('user-filter').value;
+            const monthFilter = document.getElementById('month-filter').value;
+            const yearFilter = document.getElementById('year-filter').value;
+
+            let filtered = [...data];
+
+            if (userFilter !== 'all') {
+                filtered = filtered.filter(item => item.user_id === userFilter);
+            }
+            if (monthFilter !== 'all') {
+                filtered = filtered.filter(item => item.bulan === monthFilter);
+            }
+            if (yearFilter !== 'all') {
+                filtered = filtered.filter(item => item.tahun == yearFilter);
+            }
+            return filtered;
+        };
+
+        const getFilteredReports = () => {
+             const categoryFilter = document.getElementById('category-filter').value;
+             let filtered = applyAdminFilters(allReports);
+
+             if (categoryFilter !== 'all') {
+                filtered = filtered.filter(report => report.category === categoryFilter);
+             }
+             return filtered;
+        };
+
+        const renderPenyaluran = () => {
+            const tableBody = document.getElementById('penyaluran-table-body');
+            const noDataMsg = document.getElementById('no-penyaluran');
+            const totalAmountEl = document.getElementById('total-penyaluran-amount');
+            const tableFooter = document.getElementById('penyaluran-table-footer');
+            tableBody.innerHTML = '';
+
+            const filteredData = applyAdminFilters(allPenyaluran);
+
+            if (filteredData.length === 0) {
+                noDataMsg.style.display = 'block';
+                tableFooter.style.display = 'none';
+                return;
+            }
+
+            noDataMsg.style.display = 'none';
+            tableFooter.style.display = '';
+            
+            let totalAmount = 0;
+            filteredData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="p-2 border-b text-sm">${item.user_name}</td>
+                    <td class="p-2 border-b text-sm">${item.bulan}</td>
+                    <td class="p-2 border-b text-sm">${item.tahun}</td>
+                    <td class="p-2 border-b text-sm">${item.kategori}</td>
+                    <td class="p-2 border-b text-sm font-semibold">Rp ${item.jumlah.toLocaleString('id-ID')}</td>
+                    <td class="p-2 border-b text-sm">${item.keterangan || '-'}</td>
+                `;
+                const actionCell = document.createElement('td');
+                actionCell.className = 'p-2 border-b text-sm space-x-2';
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'text-blue-600 hover:underline';
+                editBtn.onclick = () => openPenyaluranModal(item.id, true);
+                actionCell.appendChild(editBtn);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'text-red-600 hover:underline';
+                deleteBtn.onclick = () => showDeleteConfirmation(item.id, 'penyaluran');
+                actionCell.appendChild(deleteBtn);
+
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+                totalAmount += item.jumlah;
+            });
+            totalAmountEl.textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`;
+        };
+
+        const renderRekap = (rekapType) => {
+            const isDonatur = rekapType === 'Jumlah Donatur';
+            const tableBody = document.getElementById(isDonatur ? 'donatur-table-body' : 'penerima-table-body');
+            const noDataMsg = document.getElementById(isDonatur ? 'no-donatur' : 'no-penerima');
+            const totalCountEl = document.getElementById(isDonatur ? 'total-donatur-count' : 'total-penerima-count');
+            const tableFooter = document.getElementById(isDonatur ? 'donatur-table-footer' : 'penerima-table-footer');
+            tableBody.innerHTML = '';
+
+            let filteredData = allRekap.filter(item => item.tipe_rekap === rekapType);
+            filteredData = applyAdminFilters(filteredData);
+            
+            if (filteredData.length === 0) {
+                noDataMsg.style.display = 'block';
+                tableFooter.style.display = 'none';
+                return;
+            }
+
+            noDataMsg.style.display = 'none';
+            tableFooter.style.display = '';
+
+            let totalCount = 0;
+            filteredData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="p-2 border-b text-sm">${item.user_name}</td>
+                    <td class="p-2 border-b text-sm">${item.bulan}</td>
+                    <td class="p-2 border-b text-sm">${item.tahun}</td>
+                    <td class="p-2 border-b text-sm">${item.kategori_rekap}</td>
+                    <td class="p-2 border-b text-sm font-semibold">${item.jumlah_orang}</td>
+                `;
+                const actionCell = document.createElement('td');
+                actionCell.className = 'p-2 border-b text-sm space-x-2';
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'text-blue-600 hover:underline';
+                editBtn.onclick = () => openRekapModal(item.id, true);
+                actionCell.appendChild(editBtn);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'text-red-600 hover:underline';
+                deleteBtn.onclick = () => showDeleteConfirmation(item.id, 'rekap');
+                actionCell.appendChild(deleteBtn);
+                
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+                totalCount += item.jumlah_orang;
+            });
+            totalCountEl.textContent = `${totalCount} Orang`;
+        };
+
+        // --- EXPORT FUNCTIONALITY ---
+        const getFilteredDataForExport = () => {
+            switch (currentAdminView) {
+                case 'pengumpulan':
+                    return getFilteredReports();
+                case 'penyaluran':
+                    return applyAdminFilters(allPenyaluran);
+                case 'donatur':
+                    return applyAdminFilters(allRekap.filter(item => item.tipe_rekap === 'Jumlah Donatur'));
+                case 'penerima':
+                     return applyAdminFilters(allRekap.filter(item => item.tipe_rekap === 'Jumlah Penerima'));
+                default:
+                    return [];
+            }
+        };
+
+        document.getElementById('export-csv').addEventListener('click', () => {
+            const dataToExport = getFilteredDataForExport();
+            if (dataToExport.length === 0) {
+                alert('Tidak ada data untuk diekspor.');
+                return;
+            }
+            
+            let csvHeaders, csvRows;
+            const fileName = `laporan_${currentAdminView}.csv`;
+
+            switch (currentAdminView) {
+                case 'pengumpulan':
+                    csvHeaders = ['User', 'Tanggal Input', 'Bulan Laporan', 'Tahun Laporan', 'Kategori', 'Jumlah', 'Keterangan'];
+                    csvRows = dataToExport.map(item => [
+                        item.user_name || item.user_email,
+                        new Date(item.created_at).toLocaleDateString('id-ID'),
+                        item.bulan || '',
+                        item.tahun || '',
+                        item.category,
+                        item.amount,
+                        `"${(item.description || '').replace(/"/g, '""')}"`
+                    ].join(','));
+                    break;
+                case 'penyaluran':
+                    csvHeaders = ['User', 'Bulan', 'Tahun', 'Kategori', 'Jumlah', 'Keterangan'];
+                     csvRows = dataToExport.map(item => [
+                        item.user_name,
+                        item.bulan,
+                        item.tahun,
+                        item.kategori,
+                        item.jumlah,
+                        `"${(item.keterangan || '').replace(/"/g, '""')}"`
+                    ].join(','));
+                    break;
+                case 'donatur':
+                case 'penerima':
+                    csvHeaders = ['User', 'Bulan', 'Tahun', 'Kategori Rekap', 'Jumlah Orang'];
+                    csvRows = dataToExport.map(item => [
+                        item.user_name,
+                        item.bulan,
+                        item.tahun,
+                        item.kategori_rekap,
+                        item.jumlah_orang
+                    ].join(','));
+                    break;
+            }
+
+            const csvContent = [csvHeaders.join(','), ...csvRows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', fileName);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        });
+
+        document.getElementById('export-pdf').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const dataToExport = getFilteredDataForExport();
+
+            if (dataToExport.length === 0) {
+                alert('Tidak ada data untuk diekspor.');
+                return;
+            }
+
+            let docTitle, tableHeaders, tableBody, summaryBody;
+            
+            doc.setFontSize(16);
+            doc.text("Laporan Keuangan - Albahjah Peduli", 14, 15);
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Tanggal Ekspor: ${new Date().toLocaleDateString('id-ID')}`, 14, 22);
+            let finalY = 25;
+
+            switch (currentAdminView) {
+                case 'pengumpulan':
+                    docTitle = "Laporan Pengumpulan";
+                    tableHeaders = [['User', 'Tanggal', 'Bulan', 'Tahun', 'Kategori', 'Jumlah', 'Keterangan']];
+                    tableBody = dataToExport.map(item => [
+                        item.user_name || item.user_email,
+                        new Date(item.created_at).toLocaleDateString('id-ID'),
+                        item.bulan || '',
+                        item.tahun || '',
+                        item.category,
+                        `Rp ${item.amount.toLocaleString('id-ID')}`,
+                        item.description || ''
+                    ]);
+                    const totalKeseluruhan = dataToExport.reduce((sum, item) => sum + item.amount, 0);
+                    const totalPerKategori = dataToExport.reduce((acc, item) => {
+                        acc[item.category] = (acc[item.category] || 0) + item.amount;
+                        return acc;
+                    }, {});
+                    summaryBody = Object.entries(totalPerKategori).map(([kategori, jumlah]) => {
+                        return [kategori, `Rp ${jumlah.toLocaleString('id-ID')}`];
+                    });
+                    summaryBody.push(['TOTAL KESELURUHAN', `Rp ${totalKeseluruhan.toLocaleString('id-ID')}`]);
+                    break;
+                case 'penyaluran':
+                     docTitle = "Laporan Penyaluran";
+                    tableHeaders = [['User', 'Bulan', 'Tahun', 'Kategori', 'Jumlah', 'Keterangan']];
+                    tableBody = dataToExport.map(item => [
+                        item.user_name,
+                        item.bulan,
+                        item.tahun,
+                        item.kategori,
+                        `Rp ${item.jumlah.toLocaleString('id-ID')}`,
+                        item.keterangan || ''
+                    ]);
+                    const totalPenyaluran = dataToExport.reduce((sum, item) => sum + item.jumlah, 0);
+                    summaryBody = [['TOTAL PENYALURAN', `Rp ${totalPenyaluran.toLocaleString('id-ID')}`]];
+                    break;
+                case 'donatur':
+                    docTitle = "Laporan Jumlah Donatur";
+                    tableHeaders = [['User', 'Bulan', 'Tahun', 'Kategori Donatur', 'Jumlah Orang']];
+                     tableBody = dataToExport.map(item => [
+                        item.user_name,
+                        item.bulan,
+                        item.tahun,
+                        item.kategori_rekap,
+                        item.jumlah_orang
+                    ]);
+                    const totalDonatur = dataToExport.reduce((sum, item) => sum + item.jumlah_orang, 0);
+                    summaryBody = [['TOTAL DONATUR', `${totalDonatur} Orang`]];
+                    break;
+                 case 'penerima':
+                    docTitle = "Laporan Jumlah Penerima";
+                    tableHeaders = [['User', 'Bulan', 'Tahun', 'Kategori Penerima', 'Jumlah Orang']];
+                     tableBody = dataToExport.map(item => [
+                        item.user_name,
+                        item.bulan,
+                        item.tahun,
+                        item.kategori_rekap,
+                        item.jumlah_orang
+                    ]);
+                    const totalPenerima = dataToExport.reduce((sum, item) => sum + item.jumlah_orang, 0);
+                    summaryBody = [['TOTAL PENERIMA', `${totalPenerima} Orang`]];
+                    break;
+            }
+            
+            // Add summary table for all views
+            if (summaryBody) {
+                let summaryY = finalY + 10;
+                doc.setFontSize(12);
+                doc.text("Ringkasan Laporan", 14, summaryY);
+                summaryY += 6;
+                
+                doc.autoTable({
+                    startY: summaryY,
+                    head: [['Deskripsi', 'Jumlah']],
+                    body: summaryBody,
+                    theme: 'grid',
+                    headStyles: { fillColor: [22, 160, 133] }
+                });
+                finalY = doc.autoTable.previous.finalY;
+            }
+
+            doc.setFontSize(12);
+            doc.text(docTitle, 14, finalY + 12);
+            doc.autoTable({
+                startY: finalY + 18,
+                head: tableHeaders,
+                body: tableBody,
+                theme: 'striped',
+                headStyles: { fillColor: [22, 160, 133] }
+            });
+
+            doc.save(`laporan_${currentAdminView}.pdf`);
+        });
+
+        // --- INITIALIZATION ---
+        checkSession();
+    </script>
+</body>
+</html>
+
